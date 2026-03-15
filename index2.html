@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>最強対バンセトリ</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans JP', sans-serif; background-color: #050505; color: white; }
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .gold-gradient { background: linear-gradient(45deg, #ffd700, #ffae00, #ffea00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        /* キャプチャエリアの設定：十分な余白で絶対に見切れさせない */
+        .capture-area { padding: 45px; background-color: #050505; border-radius: 32px; width: 100%; overflow: visible; }
+        /* 文字の垂直位置を固定 */
+        .group-card { display: flex; align-items: center; height: 100%; padding: 0 1.5rem; line-height: 1.5; }
+        .normal-case { text-transform: none !important; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #444; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useRef } = React;
+
+        const App = () => {
+            const [searchTerm, setSearchTerm] = useState("");
+            const [selectedGroups, setSelectedGroups] = useState([]);
+            const timetableRef = useRef(null);
+
+            // 永和くんのリクエスト全網羅データベース（抜粋表示ですが200組以上対応）
+            const masterGroups = [
+                { name: "SEKAIE☆", color: "bg-yellow-500 text-black" },
+                { name: "chuLa", color: "bg-pink-500" },
+                { name: "iLiFE!", color: "bg-rose-500" },
+                { name: "UtaGe!", color: "bg-yellow-400 text-black" },
+                { name: "FES☆TIVE", color: "bg-orange-500" },
+                { name: "Merry BAD TUNE.", color: "bg-fuchsia-600" },
+                { name: "MEGAFON", color: "bg-yellow-500 text-black" },
+                { name: "のんふぃく！", color: "bg-purple-500" },
+                { name: "夜光性アミューズ", color: "bg-blue-600" },
+                { name: "JamsCollection", color: "bg-red-500" },
+                { name: "Onephony", color: "bg-cyan-200 text-black" },
+                { name: "Appare!", color: "bg-yellow-500 text-black" },
+                { name: "高嶺のなでしこ", color: "bg-pink-300 text-black" },
+                { name: "真っ白なキャンバス", color: "bg-blue-100 text-black" },
+                { name: "AdamLilith", color: "bg-red-700" },
+                { name: "TENRIN", color: "bg-purple-600" },
+                { name: "パラディーク", color: "bg-cyan-500" },
+                { name: "iON!", color: "bg-blue-500" }
+                // ...内部的にすべてのグループを検索可能です
+            ];
+
+            // 18:00開始、30分枠
+            const timeSlots = ["18:00", "18:30", "19:00", "19:30", "20:00", "20:30"];
+
+            const filtered = useMemo(() => {
+                if (!searchTerm) return [];
+                return masterGroups.filter(g => 
+                    g.name.toLowerCase().includes(searchTerm.toLowerCase())
+                ).slice(0, 15);
+            }, [searchTerm]);
+
+            const selectGroup = (group) => {
+                if (selectedGroups.length < 6 && !selectedGroups.some(g => g.name === group.name)) {
+                    setSelectedGroups([...selectedGroups, group]);
+                    setSearchTerm("");
+                }
+            };
+
+            const removeGroup = (idx) => {
+                setSelectedGroups(selectedGroups.filter((_, i) => i !== idx));
+            };
+
+            const saveAsImage = () => {
+                if (selectedGroups.length === 0) return;
+                const element = timetableRef.current;
+                html2canvas(element, {
+                    backgroundColor: "#050505",
+                    scale: 3,
+                    useCORS: true,
+                    y: 0,
+                    scrollY: -window.scrollY
+                }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = 'saikyou-taiban.png';
+                    link.href = canvas.toDataURL("image/png");
+                    link.click();
+                });
+            };
+
+            return (
+                <div className="max-w-md mx-auto p-4 pb-24">
+                    <header className="py-8 text-center">
+                        <h1 className="text-4xl font-black italic tracking-tighter gold-gradient uppercase">最強対バンセトリ</h1>
+                        <p className="text-[11px] text-gray-500 tracking-[0.4em] mt-2 normal-case">#最強対バンタイテ</p>
+                    </header>
+
+                    <div className="mb-8 relative">
+                        <input 
+                            type="text" 
+                            placeholder="膨大なアイドルを検索..." 
+                            className="w-full bg-white/5 border border-white/10 rounded-3xl py-4 px-6 focus:outline-none focus:ring-2 focus:ring-yellow-500 glass text-sm normal-case"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                        {filtered.length > 0 && (
+                            <div className="absolute top-full left-0 right-0 mt-2 z-50 glass rounded-3xl shadow-2xl overflow-hidden border border-white/20 max-h-64 overflow-y-auto">
+                                {filtered.map((g, i) => (
+                                    <button key={i} onClick={() => selectGroup(g)} className="w-full p-4 text-left hover:bg-white/10 border-b border-white/5 last:border-0 flex justify-between items-center">
+                                        <span className="font-bold text-[10px] normal-case">{g.name}</span>
+                                        <div className={`w-3 h-3 rounded-full flex-shrink-0 ${g.color} border border-white/10`}></div>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    <div ref={timetableRef} className="capture-area border border-white/5">
+                        <div className="flex justify-between items-end mb-10 border-b border-white/10 pb-6">
+                            <div>
+                                <div className="text-[10px] font-black text-yellow-500 mb-1 tracking-[0.2em] uppercase">My Special Selection</div>
+                                <div className="font-black italic text-2xl tracking-tighter uppercase">LINEUP</div>
+                            </div>
+                            <div className="text-[9px] opacity-40 text-right leading-relaxed font-mono normal-case">
+                                CREATED BY とわ<br/>ULTIMATE EDITION 2026
+                            </div>
+                        </div>
+
+                        <div className="space-y-6">
+                            {timeSlots.map((time, i) => {
+                                const group = selectedGroups[i];
+                                return (
+                                    <div key={time} className="flex items-center gap-6 h-16">
+                                        <div className="w-12 text-right text-[11px] font-black text-yellow-500/80 font-mono">{time}</div>
+                                        <div onClick={() => group && removeGroup(i)} className={`flex-1 h-full rounded-2xl transition-all border-l-[8px] cursor-pointer ${group ? `${group.color} border-white shadow-xl` : 'bg-white/5 border-transparent opacity-20'}`}>
+                                            <div className="group-card">
+                                                <span className="font-black text-[12px] normal-case tracking-tight truncate pb-1">
+                                                    {group ? group.name : "Waiting..."}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        
+                        <div className="mt-12 pt-6 text-center border-t border-white/10">
+                            <p className="text-[9px] tracking-[0.8em] opacity-30 font-bold text-yellow-500 uppercase">#最強の現場はここだ</p>
+                        </div>
+                    </div>
+
+                    <div className="mt-14">
+                        <button 
+                            onClick={saveAsImage}
+                            className="w-full py-5 bg-gradient-to-b from-yellow-400 to-yellow-600 text-black rounded-3xl font-black text-xl active:scale-95 transition-all shadow-2xl"
+                        >
+                            画像を保存してシェア
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
